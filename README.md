@@ -37,6 +37,7 @@ Open http://localhost:5173, create an account, and choose **Explore with sample 
 - **Quiet meter.** 21 marks, one per day, in three groups: follow up, follow up again, let it go.
 - **Board.** Drag cards between stages, or press Shift + ← → on a selected card. On a phone, change the status in the details panel.
 - **Timeline.** Every status change and follow-up is recorded automatically.
+- **Stipend.** Record the monthly stipend for a role, or leave it empty if it is unknown.
 - **Insights.** Reply rate, typical days to a reply, and how many applications reached an interview or offer.
 - **Search.** Type in the top bar on any page, and matches appear on the board.
 - **Accounts.** Each person sees only their own applications.
@@ -113,12 +114,13 @@ Everything under `/api/applications` needs an `Authorization: Bearer <token>` he
 
 ## Testing
 
-`npm test` runs 29 tests against the real Express app and a real, temporary MongoDB. They focus on what would hurt most if it broke:
+`npm test` runs 38 tests against the real Express app and a real, temporary MongoDB. They focus on what would hurt most if it broke:
 
 - One user cannot read, change, follow up or delete another user's applications
 - The follow-up rule at its boundaries (day 6.99 and day 7), and insights with no data
 - Script links, impossible dates and attempts to set internal fields are rejected or ignored
 - Timeline events, and the clock restarting after a follow-up
+- Stipend values: numbers and form text are accepted, empty means no value, 0 stays 0, and invalid amounts get a clear message
 
 The interface has no automated tests. Sign-up, form errors, add, edit, delete, drag and drop, keyboard moves, search and the mobile layout were checked in a browser.
 
@@ -136,24 +138,45 @@ The interface has no automated tests. Sign-up, form errors, add, edit, delete, d
 
 ## AI development experience
 
-**Status: in progress.** One activity with the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) is finished. Two more are planned.
+I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) for four activities: understanding code, adding a feature, writing tests and fixing a bug. For every code change, Code0 wrote a plan first and I approved it before it edited any files.
 
-### Setup
+The checks below combine the test suite, trying the app in a browser, and AI-assisted code review.
 
-The first chat failed because Code0 needs the GitHub Copilot CLI, which is a separate install. Running `npm install -g @github/copilot` and restarting VS Code fixed it.
+**Setup:** the first chat failed because Code0 needs the GitHub Copilot CLI, which is a separate install. Running `npm install -g @github/copilot` and restarting VS Code fixed it.
 
-### 1. Tracing the login flow
+### 1. Understanding: tracing the login flow
 
 - **Goal:** follow a login from the React form to the saved token, across the client and the server.
-- **How Code0 helped:** it searched the project and listed the files and functions in the right order in 47 seconds, without changing any code.
-- **Result of comparing it with the code:** the path was correct, with one unclear step and three gaps:
-  - It says `AuthForm` reads the credentials and `login` from `useAuth()`. Only `login` comes from there. The email and password are the form's own state.
-  - It leaves out the Vite proxy that forwards `/api` to the Express server in development.
-  - It leaves out that `User.toJSON` removes the password hash before the user is sent back.
-  - It names the rate limiter but not its rule: 20 failed attempts per 15 minutes.
-- **Outcome:** a usable map of the login code. No code changes were needed. My own walkthrough of these files is still to be added.
+- **How Code0 helped:** it listed the files and functions in the right order in 47 seconds, without changing any code.
+- **What was checked:** each step was compared with the code. The path was correct, with one unclear step and three gaps:
+  - It said `AuthForm` reads the credentials and `login` from `useAuth()`. Only `login` comes from there. The email and password are the form's own state.
+  - It left out the Vite proxy that forwards `/api` to the Express server in development.
+  - It left out that `User.toJSON` removes the password hash before the user is sent back.
+  - It named the rate limiter but not its rule: 20 failed attempts per 15 minutes.
+- **Outcome:** a usable map of the login code.
 
-### Planned
+### 2. Feature: adding a stipend field
 
-- Add an optional stipend field to applications.
-- Write API tests for that field.
+- **Goal:** an optional monthly stipend in whole rupees, where empty means "no value" and not 0.
+- **How Code0 helped:** it planned and made the change in the model, the validation and the form.
+- **What was checked:** the first plan did not say that a form sends numbers as text, so `"25000"` would have been refused. The plan was corrected before any code was written. In the app, 25000 was saved, 0 stayed 0, and clearing the field removed the value.
+- **Outcome:** the field works for adding and editing. Moving a card to another stage keeps the stipend.
+
+### 3. Testing: covering the stipend field
+
+- **Goal:** API tests for a valid, an empty, a cleared and a negative stipend.
+- **How Code0 helped:** it wrote four tests in the style of the existing ones.
+- **What was checked:** the tests were run before the field existed, and three of the four failed, as they should. Code0's own test command found no files, because npm already runs inside `server/`. Code0 reported this instead of claiming success.
+- **Outcome:** tests that caught a real bug in the next step.
+
+### 4. Debugging: fixing the stipend validation
+
+- **Goal:** make the two tests that still failed pass.
+- **The bug:** the new validation accepted only text. The form worked, but the API refused the number `25000`. Invalid values also showed "Invalid input" instead of a useful message. Code0 had missed this because it built the field and the tests on separate branches, and had not run them together.
+- **How Code0 helped:** it rewrote the rule to accept both forms and added tests for zero, text, decimals and negative text.
+- **What was checked:** all 38 tests pass. In the app, -5 and 2.5 now show "Enter a whole number, 0 or more".
+- **Outcome:** the bug was fixed before the feature reached `main`.
+
+### Lessons
+
+Code0 was fast and kept to the approved files. Reading a plan before approving it matters: that is where the missing conversion was caught. "All tests passed" only covers the tests on the current branch, so check which ones ran.
