@@ -34,6 +34,56 @@ describe('Applications API', () => {
     expect((await api().get(`${URL}/${_id}`).set(auth)).status).toBe(404);
   });
 
+  it('saves a valid stipend', async () => {
+    const { auth } = await createUser();
+    const created = await createApplication(auth, { stipend: 25000 });
+    expect(created.stipend).toBe(25000);
+  });
+
+  it('saves a zero stipend as zero', async () => {
+    const { auth } = await createUser();
+    const created = await createApplication(auth, { stipend: 0 });
+    expect(created.stipend).toBe(0);
+  });
+
+  it('converts a text stipend to a number', async () => {
+    const { auth } = await createUser();
+    const created = await createApplication(auth, { stipend: '25000' });
+    expect(created.stipend).toBe(25000);
+  });
+
+  it('stores an empty stipend as no value', async () => {
+    const { auth } = await createUser();
+    const created = await createApplication(auth, { stipend: '' });
+    expect(created.stipend).toBeUndefined();
+  });
+
+  it('clears an existing stipend when updated with an empty value', async () => {
+    const { auth } = await createUser();
+    const { _id } = await createApplication(auth, { stipend: 25000 });
+    const res = await api().patch(`${URL}/${_id}`).set(auth).send({ stipend: '' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.application.stipend).toBeUndefined();
+  });
+
+  it.each([-5, '-5', 2.5, 'abc'])(
+    'rejects invalid stipend %s with a clear message',
+    async (stipend) => {
+      const { auth } = await createUser();
+      const res = await api()
+        .post(URL)
+        .set(auth)
+        .send({ ...sample, stipend });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.details[0]).toEqual({
+        field: 'stipend',
+        message: 'Enter a whole number, 0 or more',
+      });
+    },
+  );
+
   it.each([
     ['a missing company', { company: '' }],
     ['an unknown status', { status: 'ghosted' }],

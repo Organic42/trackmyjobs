@@ -23,6 +23,11 @@ const applicationSchema = new mongoose.Schema(
     location: { type: String, trim: true, maxlength: 100 },
     jobUrl: { type: String, trim: true },
     appliedDate: { type: Date },
+    stipend: {
+      type: Number,
+      min: 0,
+      validate: { validator: Number.isInteger, message: 'Stipend must be a whole number' },
+    },
     notes: { type: String, maxlength: 2000 },
 
     // Maintained by the methods below, never set directly by clients.

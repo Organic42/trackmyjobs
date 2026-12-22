@@ -10,6 +10,7 @@ const toFormValues = (app) => ({
   status: app?.status ?? 'applied',
   location: app?.location ?? '',
   jobUrl: app?.jobUrl ?? '',
+  stipend: app?.stipend ?? '',
   appliedDate: app ? (app.appliedDate?.slice(0, 10) ?? '') : todayInputValue(),
   notes: app?.notes ?? '',
 });
@@ -63,6 +64,13 @@ export default function ApplicationForm({ application, onSubmit }) {
       </div>
       <FormField label="Location" {...field('location')} />
       <FormField label="Link to the job" type="url" placeholder="https://" {...field('jobUrl')} />
+      <FormField
+        label="Monthly stipend (rupees)"
+        type="number"
+        min="0"
+        step="1"
+        {...field('stipend')}
+      />
       <FormField label="Notes" as="textarea" rows={3} {...field('notes')} />
       <button className="btn" disabled={saving}>
         {saving ? 'Saving…' : application ? 'Save changes' : 'Add application'}

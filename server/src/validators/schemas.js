@@ -21,11 +21,26 @@ export const loginSchema = z.object({
 // HTML forms send "" for an empty field. Treat it as "no value" so it clears the field.
 const blankToUndefined = z.literal('').transform(() => undefined);
 
+const stipendError = 'Enter a whole number, 0 or more';
+const stipend = z.preprocess(
+  (value) => {
+    if (value === '') return undefined;
+    if (typeof value !== 'string') return value;
+    return value.trim() === '' ? Number.NaN : Number(value);
+  },
+  z
+    .number({ error: stipendError })
+    .int({ error: stipendError })
+    .min(0, { error: stipendError })
+    .optional(),
+);
+
 export const applicationSchema = z.object({
   company: z.string().trim().min(1, 'Company is required').max(100),
   role: z.string().trim().min(1, 'Role is required').max(100),
   status: z.enum(STATUSES).optional(),
   location: z.string().trim().max(100).optional(),
+  stipend,
   // http(s) only: a "javascript:" link would run code when clicked.
   jobUrl: blankToUndefined
     .or(z.url({ protocol: /^https?$/, error: 'Enter a link starting with http:// or https://' }))
