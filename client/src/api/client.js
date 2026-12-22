@@ -1,4 +1,4 @@
-const TOKEN_KEY = 'jobtrackr_token';
+const TOKEN_KEY = 'trackmyjobs_token';
 export const SESSION_EXPIRED = 'session-expired';
 
 export const tokenStore = {

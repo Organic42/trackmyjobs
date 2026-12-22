@@ -22,12 +22,12 @@ async function startLocalMongo() {
   const dbPath = fromServerRoot('.data');
   await mkdir(dbPath, { recursive: true });
   localServer = await MongoMemoryServer.create({
-    instance: { dbPath, dbName: 'jobtrackr', storageEngine: 'wiredTiger' },
+    instance: { dbPath, dbName: 'trackmyjobs', storageEngine: 'wiredTiger' },
   });
   console.log('MONGO_URI not set: using a local development database in server/.data');
   // journal=true waits until each write is on disk. Without it, recent changes are lost when
   // the process is killed, which is how Windows and `node --watch` stop it.
-  return `${localServer.getUri('jobtrackr')}?journal=true`;
+  return `${localServer.getUri('trackmyjobs')}?journal=true`;
 }
 
 export async function connectDB() {

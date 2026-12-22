@@ -9,7 +9,7 @@ export default function Navbar({ search, onSearch, onAdd, dueCount }) {
     <header className="navbar">
       <div className="navbar-inner">
         <NavLink to="/" className="brand">
-          JobTrackr
+          TrackMyJobs
         </NavLink>
         <label className="search">
           <Icon name="search" />

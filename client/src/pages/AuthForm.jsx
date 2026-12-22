@@ -42,7 +42,7 @@ export default function AuthForm({ mode }) {
 
   return (
     <main className="auth">
-      <p className="brand">JobTrackr</p>
+      <p className="brand">TrackMyJobs</p>
       <form className="form" onSubmit={handleSubmit} noValidate>
         <h1>Know when to chase, and when to let go</h1>
         <h2>{isRegister ? 'Create your account' : 'Log in'}</h2>
@@ -77,6 +77,7 @@ export default function AuthForm({ mode }) {
           onChange={onChange}
           error={errors.password}
           autoComplete={isRegister ? 'new-password' : 'current-password'}
+          placeholder={isRegister ? 'At least 8 characters' : undefined}
         />
         <button className="btn" disabled={submitting}>
           {submitting ? 'Please wait…' : isRegister ? 'Create account' : 'Log in'}
@@ -105,7 +106,7 @@ export default function AuthForm({ mode }) {
           </header>
           <QuietMeter application={EXAMPLE} showStages />
         </div>
-        <p>JobTrackr counts the days each company stays quiet and tells you what to do next.</p>
+        <p>TrackMyJobs counts the days each company stays quiet and tells you what to do next.</p>
       </section>
     </main>
   );

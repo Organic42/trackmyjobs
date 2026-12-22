@@ -1,4 +1,4 @@
-# JobTrackr
+# TrackMyJobs
 
 **A job application tracker that tells you who to follow up with today.**
 
@@ -6,15 +6,15 @@
 
 ## The problem
 
-Applying is easy to track in a spreadsheet. Silence is not. After thirty applications, nobody remembers which company has said nothing for nine days, or that a second follow-up is overdue. Most trackers show you where each application *is*. JobTrackr starts with what to *do next*.
+Applying is easy to track in a spreadsheet. Silence is not. After thirty applications, nobody remembers which company has said nothing for nine days, or that a second follow-up is overdue. Most trackers show you where each application *is*. TrackMyJobs starts with what to *do next*.
 
 ## Run it
 
 You need Node.js 22.12 or newer. You do **not** need to install MongoDB or create a `.env` file.
 
 ```bash
-git clone https://github.com/Organic42/jobtrackr.git
-cd jobtrackr
+git clone https://github.com/Organic42/trackmyjobs.git
+cd trackmyjobs
 npm run install:all
 npm run dev
 ```
@@ -134,6 +134,7 @@ The interface has no automated tests. Sign-up, form errors, add, edit, delete, d
 
 - The login token is kept in `localStorage`, which a cross-site scripting bug could read. An httpOnly cookie would be safer.
 - There is no password reset, email verification or reminder email.
+- On Windows with Node 24.15.0, a test run occasionally stops with "Worker exited unexpectedly". No test has failed in those runs, and running `npm test` again works. The cause is not confirmed. The GitHub checks use Node 22 on Linux and have not shown it.
 - Moving a card by mistake and back again stays in the timeline and restarts its follow-up clock.
 
 ## AI development experience
