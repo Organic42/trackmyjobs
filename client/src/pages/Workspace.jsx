@@ -69,6 +69,19 @@ export default function Workspace() {
         </div>
       );
     }
+    if (pathname === '/break') {
+      return (
+        <Outlet
+          context={{
+            applications,
+            insights,
+            search,
+            actions,
+            gamePaused: openId !== null,
+          }}
+        />
+      );
+    }
     if (applications.length === 0) {
       return <Welcome onAdd={actions.add} onLoadSample={actions.loadSample} />;
     }

@@ -26,7 +26,7 @@ Open http://localhost:5173, create an account, and choose **Explore with sample 
 | Command | What it does |
 |---|---|
 | `npm run dev` | API on port 5000, web app on port 5173 |
-| `npm test` | API and business-rule tests |
+| `npm test` | API, business-rule and game-rule tests |
 | `npm run lint` | ESLint |
 | `npm run build` | Production build of the web app |
 | `npm start` | With `NODE_ENV=production`, serves the API and the built app together |
@@ -40,6 +40,7 @@ Open http://localhost:5173, create an account, and choose **Explore with sample 
 - **Stipend.** Record the monthly stipend for a role, or leave it empty if it is unknown.
 - **Insights.** Reply rate, typical days to a reply, and how many applications reached an interview or offer.
 - **Search.** Type in the top bar on any page, and matches appear on the board.
+- **Take a break.** A small Snake game for the wait, linked at the bottom of the home page. After every 3 replies, a follow-up token appears that shortens the snake and gives bonus points.
 - **Accounts.** Each person sees only their own applications.
 
 | Board | Details and timeline | On a phone |
@@ -84,7 +85,8 @@ client/src
 ├── context/       Who is logged in
 ├── hooks/         useApplications (board data), useFieldErrors (API errors → form fields)
 ├── components/    Top bar, feed post, board, quiet meter, details panel, insights
-└── pages/         Workspace (shared layout and data), Home, BoardPage, log in, sign up
+├── game/          Snake rules as plain functions, with their tests: no React
+└── pages/         Workspace (shared layout and data), Home, BoardPage, Break (the game), log in, sign up
 ```
 
 ### API
@@ -114,7 +116,7 @@ Everything under `/api/applications` needs an `Authorization: Bearer <token>` he
 
 ## Testing
 
-`npm test` runs 38 tests against the real Express app and a real, temporary MongoDB. They focus on what would hurt most if it broke:
+`npm test` runs 38 server tests against the real Express app and a real, temporary MongoDB, then 13 tests of the game rules. The server tests focus on what would hurt most if it broke:
 
 - One user cannot read, change, follow up or delete another user's applications
 - The follow-up rule at its boundaries (day 6.99 and day 7), and insights with no data
@@ -122,7 +124,7 @@ Everything under `/api/applications` needs an `Authorization: Bearer <token>` he
 - Timeline events, and the clock restarting after a follow-up
 - Stipend values: numbers and form text are accepted, empty means no value, 0 stays 0, and invalid amounts get a clear message
 
-The interface has no automated tests. Sign-up, form errors, add, edit, delete, drag and drop, keyboard moves, search and the mobile layout were checked in a browser.
+The pages and components have no automated tests. Sign-up, form errors, add, edit, delete, drag and drop, keyboard moves, search, the game and the mobile layout were checked in a browser.
 
 **Bugs found while testing**
 
@@ -139,7 +141,7 @@ The interface has no automated tests. Sign-up, form errors, add, edit, delete, d
 
 ## AI development experience
 
-I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) for four activities: understanding code, adding a feature, writing tests and fixing a bug. For every code change, Code0 wrote a plan first and I approved it before it edited any files.
+I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) for five activities: understanding code, adding a feature, writing tests, fixing a bug, and designing and building a small game. For every code change, Code0 wrote a plan first and I approved it before it edited any files.
 
 The checks below combine the test suite, trying the app in a browser, and AI-assisted code review.
 
@@ -178,6 +180,17 @@ The checks below combine the test suite, trying the app in a browser, and AI-ass
 - **What was checked:** all 38 tests pass. In the app, -5 and 2.5 now show "Enter a whole number, 0 or more".
 - **Outcome:** the bug was fixed before the feature reached `main`.
 
+### 5. Design and build: a "Take a break" game
+
+- **Goal:** a small Snake game that fits the app instead of a plain copy, with rules that can be tested without a browser.
+- **How Code0 helped:** it suggested three twists. I chose the follow-up token. Code0 then built the rules, the page and the tests on its own branch. It also noticed that an account with no applications would have seen the welcome screen instead of the game.
+- **What was checked:**
+  - Before approval, the plan was given exact token rules and a rule for two quick key presses, which could otherwise turn the snake back into itself.
+  - Code0 stopped and reported that one of its own tests failed. The test was wrong, not the game: its board was too small, so the snake hit the wall.
+  - Another test passed without checking anything. It was meant to prove that a second token never appears, but it never collected enough replies for one. Removing the rule from a copy of the code did not make that test fail.
+  - After the fixes, 15 deliberate mistakes were made in copies of the rules, and the tests caught 13. The other two are rare cases that the code handles but no test covers.
+- **Outcome:** a working game with 13 rule tests, and no new packages or server changes.
+
 ### Lessons
 
-Code0 was fast and kept to the approved files. Reading a plan before approving it matters: that is where the missing conversion was caught. "All tests passed" only covers the tests on the current branch, so check which ones ran.
+Code0 was fast and kept to the approved files. Reading a plan before approving it matters: that is where the missing conversion was caught. "All tests passed" only covers the tests on the current branch, so check which ones ran. A passing test can also prove nothing, so break the code on purpose and see if the test notices.

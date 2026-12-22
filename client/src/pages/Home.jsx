@@ -1,4 +1,4 @@
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import FollowUpPost from '../components/FollowUpPost.jsx';
 import InsightsPanel from '../components/InsightsPanel.jsx';
 import Monogram from '../components/Monogram.jsx';
@@ -44,6 +44,13 @@ export default function Home() {
           />
         ))}
         <UpcomingList applications={upcoming} onOpen={actions.open} />
+        <Link className="card break-link" to="/break">
+          <span aria-hidden="true">↗</span>
+          <div>
+            <strong>Take a break</strong>
+            <p>Play a quick game while replies are quiet.</p>
+          </div>
+        </Link>
       </div>
 
       <aside>
