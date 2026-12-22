@@ -1,0 +1,24 @@
+{
+  "name": "jobtrackr",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MERN job application tracker",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -k -n api,web -c blue,green \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "test": "npm test --prefix server",
+    "build": "npm run build --prefix client",
+    "lint": "eslint .",
+    "start": "npm start --prefix server"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

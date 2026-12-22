@@ -1,0 +1,139 @@
+# JobTrackr
+
+**A job application tracker that tells you who to follow up with today.**
+
+![Home page: a feed of the companies that need a follow-up](docs/home.jpg)
+
+## The problem
+
+Applying is easy to track in a spreadsheet. Silence is not. After thirty applications, nobody remembers which company has said nothing for nine days, or that a second follow-up is overdue. Most trackers show you where each application *is*. JobTrackr starts with what to *do next*.
+
+## Run it
+
+You need Node.js 22.12 or newer. You do **not** need to install MongoDB or create a `.env` file.
+
+```bash
+git clone https://github.com/Organic42/jobtrackr.git
+cd jobtrackr
+npm run install:all
+npm run dev
+```
+
+Open http://localhost:5173, create an account, and choose **Explore with sample data**.
+
+> The install takes a few minutes the first time, because it downloads a MongoDB binary (about 900 MB on Windows) for local development and tests. To use your own MongoDB or Atlas database for the app, copy `server/.env.example` to `server/.env` and set `MONGO_URI`.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | API on port 5000, web app on port 5173 |
+| `npm test` | API and business-rule tests |
+| `npm run lint` | ESLint |
+| `npm run build` | Production build of the web app |
+| `npm start` | With `NODE_ENV=production`, serves the API and the built app together |
+
+## Features
+
+- **Home feed.** Applications that have been quiet for 7 days, most overdue first, with one click to log a follow-up. What is coming up next is listed below.
+- **Quiet meter.** 21 marks, one per day, in three groups: follow up, follow up again, let it go.
+- **Board.** Drag cards between stages, or press Shift + ← → on a selected card. On a phone, change the status in the details panel.
+- **Timeline.** Every status change and follow-up is recorded automatically.
+- **Insights.** Reply rate, typical days to a reply, and how many applications reached an interview or offer.
+- **Search.** Type in the top bar on any page, and matches appear on the board.
+- **Accounts.** Each person sees only their own applications.
+
+| Board | Details and timeline | On a phone |
+|---|---|---|
+| ![Board](docs/board.jpg) | ![Details panel](docs/details.jpg) | <img src="docs/mobile.jpg" alt="Mobile layout" width="300"> |
+
+### The follow-up rule
+
+The clock starts at the last contact: applying, a follow-up, or a status change. After 7 quiet days, a follow-up is due. After two unanswered follow-ups and 7 more quiet days, the app suggests closing the application. Without delays, that is day 7, 14 and 21.
+
+These intervals come from common career advice, not hard data, so they are two constants in [`followUp.js`](server/src/domain/followUp.js).
+
+## Technology
+
+**React 19**, React Router and Vite · **Express 5** on **Node.js** · **MongoDB** with Mongoose · zod · JWT and bcrypt · Vitest and Supertest
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React app] -->|/api + JWT| R[Routes]
+  R --> M[Middleware<br/>auth, validation]
+  M --> C[Controllers]
+  C --> Mo[Mongoose models]
+  Mo --> DB[(MongoDB)]
+  Mo & C --> D[Domain rules<br/>follow-ups, insights]
+  C -.errors.-> E[Error handler]
+```
+
+```
+server/src
+├── domain/        Business rules as plain functions: no Express, no database
+├── models/        Mongoose schemas, and the methods that change an application
+├── controllers/   Turn a request into a model call and a response
+├── middleware/    Auth, validation, rate limiting, error handling
+├── validators/    zod schemas for every request body
+├── routes/        URL → middleware → controller
+└── config/        Environment and database connection
+
+client/src
+├── api/           The only code that calls fetch
+├── context/       Who is logged in
+├── hooks/         useApplications (board data), useFieldErrors (API errors → form fields)
+├── components/    Top bar, feed post, board, quiet meter, details panel, insights
+└── pages/         Workspace (shared layout and data), Home, BoardPage, log in, sign up
+```
+
+### API
+
+Everything under `/api/applications` needs an `Authorization: Bearer <token>` header. Errors always look like `{ "error": { "message", "details?" } }`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/auth/register`, `/api/auth/login` | Returns `{ user, token }` |
+| GET | `/api/auth/me` | Current user |
+| GET, POST | `/api/applications` | List, create |
+| GET, PATCH, DELETE | `/api/applications/:id` | Read (with timeline), update, delete |
+| POST | `/api/applications/:id/follow-ups` | Log a follow-up |
+| GET | `/api/applications/insights` | Reply rate and totals |
+| POST | `/api/applications/sample` | Fill an empty board with sample data |
+| GET | `/api/health` | Health check |
+
+## Decisions and trade-offs
+
+- **The follow-up rule runs on the server, as a pure function.** There is one source of truth, and tests can pass in any date instead of faking the clock.
+- **The timeline is embedded in each application.** Events are few and only read with their application, and one save keeps both consistent. A very long history would need its own collection.
+- **Status changes go through one model method.** It records the event, restarts the clock and notes the first reply, so no route can forget one of those steps.
+- **Insights use the median.** One company replying after 90 days should not change the typical wait.
+- **The board loads all of a user's applications and searches in the browser.** This is instant for hundreds of applications. Thousands would need paging and server-side search.
+- **Native drag and drop and `<dialog>` instead of libraries.** Less code to ship, and the browser handles focus and Escape. Native dragging does not work on most touch screens, hence the status field.
+- **Another user's application returns 404, not 403**, so the API never confirms that an id exists.
+
+## Testing
+
+`npm test` runs 29 tests against the real Express app and a real, temporary MongoDB. They focus on what would hurt most if it broke:
+
+- One user cannot read, change, follow up or delete another user's applications
+- The follow-up rule at its boundaries (day 6.99 and day 7), and insights with no data
+- Script links, impossible dates and attempts to set internal fields are rejected or ignored
+- Timeline events, and the clock restarting after a follow-up
+
+The interface has no automated tests. Sign-up, form errors, add, edit, delete, drag and drop, keyboard moves, search and the mobile layout were checked in a browser.
+
+**Bugs found while testing**
+
+- The local database lost recent changes when the process was killed. Writes now wait until they are on disk (`journal=true`).
+- A `javascript:` link was accepted as a job URL and could have run code when clicked. Only http and https links are allowed now.
+- Applied dates showed a day early west of UTC. They are now displayed in UTC.
+
+## Known limitations
+
+- The login token is kept in `localStorage`, which a cross-site scripting bug could read. An httpOnly cookie would be safer.
+- There is no password reset, email verification or reminder email.
+- Moving a card by mistake and back again stays in the timeline and restarts its follow-up clock.
+
+## AI development experience
+
+**Code0:** in progress. The tasks done with the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) will be documented here.
