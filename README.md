@@ -136,4 +136,24 @@ The interface has no automated tests. Sign-up, form errors, add, edit, delete, d
 
 ## AI development experience
 
-**Code0:** in progress. The tasks done with the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) will be documented here.
+**Status: in progress.** One activity with the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) is finished. Two more are planned.
+
+### Setup
+
+The first chat failed because Code0 needs the GitHub Copilot CLI, which is a separate install. Running `npm install -g @github/copilot` and restarting VS Code fixed it.
+
+### 1. Tracing the login flow
+
+- **Goal:** follow a login from the React form to the saved token, across the client and the server.
+- **How Code0 helped:** it searched the project and listed the files and functions in the right order in 47 seconds, without changing any code.
+- **Result of comparing it with the code:** the path was correct, with one unclear step and three gaps:
+  - It says `AuthForm` reads the credentials and `login` from `useAuth()`. Only `login` comes from there. The email and password are the form's own state.
+  - It leaves out the Vite proxy that forwards `/api` to the Express server in development.
+  - It leaves out that `User.toJSON` removes the password hash before the user is sent back.
+  - It names the rate limiter but not its rule: 20 failed attempts per 15 minutes.
+- **Outcome:** a usable map of the login code. No code changes were needed. My own walkthrough of these files is still to be added.
+
+### Planned
+
+- Add an optional stipend field to applications.
+- Write API tests for that field.
